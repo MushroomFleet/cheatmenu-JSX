@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDKFA Cheat Menu Demo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.1) 0px,
+        rgba(0, 0, 0, 0.1) 1px,
+        transparent 1px,
+        transparent 2px
+      );
+      z-index: 99998;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div class="crt-overlay"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // ============================================
+    // IDKFA CHEAT MENU COMPONENT
+    // ============================================
+    const CHEAT_SEQUENCE = ['i', 'd', 'k', 'f', 'a'];
+    const SEQUENCE_TIMEOUT = 1500;
+
+    function IDKFACheatMenu({ onCheatChange }) {
+      const [isRevealed, setIsRevealed] = useState(false);
+      const [isMenuOpen, setIsMenuOpen] = useState(false);
+      const [keySequence, setKeySequence] = useState([]);
+      const [lastKeyTime, setLastKeyTime] = useState(0);
+      const [showActivationFlash, setShowActivationFlash] = useState(false);
+      const [sequenceDisplay, setSequenceDisplay] = useState('');
+
+      const [cheats, setCheats] = useState({
+        godMode: false,
+        infiniteAmmo: false,
+        infiniteCurrency: false,
+        unlockAll: false,
+      });
+
+      const toggleCheat = useCallback((cheatKey) => {
+        setCheats(prev => {
+          const newCheats = { ...prev, [cheatKey]: !prev[cheatKey] };
+          onCheatChange?.(newCheats);
+          return newCheats;
+        });
+      }, [onCheatChange]);
+
+      const enableAll = useCallback(() => {
+        const allEnabled = { godMode: true, infiniteAmmo: true, infiniteCurrency: true, unlockAll: true };
+        setCheats(allEnabled);
+        onCheatChange?.(allEnabled);
+      }, [onCheatChange]);
+
+      const disableAll = useCallback(() => {
+        const allDisabled = { godMode: false, infiniteAmmo: false, infiniteCurrency: false, unlockAll: false };
+        setCheats(allDisabled);
+        onCheatChange?.(allDisabled);
+      }, [onCheatChange]);
+
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+          
+          const key = e.key.toLowerCase();
+          const now = Date.now();
+          
+          let currentSequence = keySequence;
+          if (now - lastKeyTime > SEQUENCE_TIMEOUT && keySequence.length > 0) {
+            currentSequence = [];
+          }
+          
+          setLastKeyTime(now);
+          
+          const expectedIndex = currentSequence.length;
+          if (key === CHEAT_SEQUENCE[expectedIndex]) {
+            const newSequence = [...currentSequence, key];
+            setKeySequence(newSequence);
+            setSequenceDisplay(newSequence.join('').toUpperCase());
+            
+            setTimeout(() => setSequenceDisplay(''), 1000);
+            
+            if (newSequence.length === CHEAT_SEQUENCE.length) {
+              setIsRevealed(true);
+              setKeySequence([]);
+              setShowActivationFlash(true);
+              setTimeout(() => setShowActivationFlash(false), 500);
+            }
+          } else if (key === CHEAT_SEQUENCE[0]) {
+            setKeySequence([key]);
+            setSequenceDisplay(key.toUpperCase());
+            setTimeout(() => setSequenceDisplay(''), 1000);
+          } else {
+            setKeySequence([]);
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [keySequence, lastKeyTime]);
+
+      const activeCount = Object.values(cheats).filter(Boolean).length;
+
+      const styles = {
+        activationFlash: {
+          position: 'fixed', inset: 0,
+          backgroundColor: 'rgba(255, 0, 0, 0.4)',
+          pointerEvents: 'none', zIndex: 99999,
+          animation: 'fadeOut 0.5s ease-out forwards',
+        },
+        sequenceIndicator: {
+          position: 'fixed', top: '50%', left: '50%',
+          transform: 'translate(-50%, -50%)',
+          fontSize: '72px', fontWeight: 'bold',
+          color: '#ff4444', textShadow: '0 0 30px rgba(255,68,68,0.8)',
+          fontFamily: 'monospace', letterSpacing: '8px',
+          pointerEvents: 'none', zIndex: 99999,
+          animation: 'pulse 0.3s ease',
+        },
+        toggleButton: {
+          position: 'fixed', top: '16px', right: '16px',
+          width: '52px', height: '52px', borderRadius: '14px',
+          border: '2px solid #333', backgroundColor: '#1a1a2e',
+          color: '#888', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 10000, transition: 'all 0.2s ease',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.5)',
+        },
+        toggleButtonActive: {
+          borderColor: '#ff4444', backgroundColor: '#2a1a1a',
+          color: '#ff4444', boxShadow: '0 4px 20px rgba(255, 68, 68, 0.4)',
+        },
+        badge: {
+          position: 'absolute', top: '-8px', right: '-8px',
+          width: '22px', height: '22px', borderRadius: '50%',
+          backgroundColor: '#ff4444', color: 'white',
+          fontSize: '12px', fontWeight: 'bold',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 2px 8px rgba(255,68,68,0.5)',
+        },
+        menuPanel: {
+          position: 'fixed', top: '80px', right: '16px',
+          width: '360px', backgroundColor: '#12121a',
+          border: '2px solid #333', borderRadius: '16px',
+          zIndex: 10000, boxShadow: '0 8px 40px rgba(0, 0, 0, 0.7)',
+          overflow: 'hidden',
+        },
+        menuHeader: {
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '18px 20px', backgroundColor: '#1a1a2e',
+          borderBottom: '1px solid #333',
+        },
+        menuTitle: {
+          fontSize: '18px', fontWeight: 'bold',
+          color: '#ff4444', letterSpacing: '2px',
+        },
+        closeButton: {
+          background: 'none', border: 'none', color: '#666',
+          fontSize: '20px', cursor: 'pointer', padding: '4px 8px',
+        },
+        menuSubtitle: {
+          padding: '14px 20px', fontSize: '12px', color: '#666',
+          fontStyle: 'italic', borderBottom: '1px solid #222', textAlign: 'center',
+        },
+        cheatList: { padding: '12px' },
+        cheatItem: {
+          display: 'flex', alignItems: 'center', gap: '14px',
+          padding: '14px', borderRadius: '12px', cursor: 'pointer',
+          transition: 'all 0.2s', marginBottom: '6px', backgroundColor: 'transparent',
+        },
+        cheatItemEnabled: { backgroundColor: 'rgba(255, 68, 68, 0.15)' },
+        cheatIcon: { fontSize: '28px', width: '36px', textAlign: 'center' },
+        cheatInfo: { flex: 1, display: 'flex', flexDirection: 'column', gap: '3px' },
+        cheatLabel: { fontSize: '15px', fontWeight: '600', color: '#eee' },
+        cheatDescription: { fontSize: '12px', color: '#888' },
+        toggle: {
+          width: '48px', height: '26px', borderRadius: '13px',
+          backgroundColor: '#333', padding: '3px', transition: 'all 0.2s', flexShrink: 0,
+        },
+        toggleOn: { backgroundColor: '#ff4444' },
+        toggleKnob: {
+          width: '20px', height: '20px', borderRadius: '50%',
+          backgroundColor: '#666', transition: 'all 0.2s', transform: 'translateX(0)',
+        },
+        toggleKnobOn: { backgroundColor: 'white', transform: 'translateX(22px)' },
+        buttonRow: { display: 'flex', gap: '10px', padding: '12px 20px 20px' },
+        actionButton: {
+          flex: 1, padding: '12px', borderRadius: '10px', border: 'none',
+          backgroundColor: '#ff4444', color: 'white', fontWeight: '600',
+          fontSize: '14px', cursor: 'pointer',
+        },
+        disableButton: { backgroundColor: '#333', color: '#aaa' },
+        footer: {
+          padding: '14px', fontSize: '11px', color: '#555',
+          textAlign: 'center', borderTop: '1px solid #222', backgroundColor: '#0a0a0f',
+        },
+      };
+
+      return (
+        <>
+          {showActivationFlash && <div style={styles.activationFlash} />}
+          {sequenceDisplay && <div style={styles.sequenceIndicator}>{sequenceDisplay}</div>}
+          
+          {isRevealed && (
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              style={{ ...styles.toggleButton, ...(activeCount > 0 ? styles.toggleButtonActive : {}) }}
+              title="IDKFA Debug Menu"
+            >
+              <span style={{ fontSize: '26px' }}>⚙</span>
+              {activeCount > 0 && <span style={styles.badge}>{activeCount}</span>}
+            </button>
+          )}
+
+          {isRevealed && isMenuOpen && (
+            <div style={styles.menuPanel}>
+              <div style={styles.menuHeader}>
+                <span style={styles.menuTitle}>🎮 IDKFA DEBUG</span>
+                <button onClick={() => setIsMenuOpen(false)} style={styles.closeButton}>✕</button>
+              </div>
+              <div style={styles.menuSubtitle}>"He who types IDKFA shall receive all keys, firearms, and ammo."</div>
+              <div style={styles.cheatList}>
+                {[
+                  { key: 'godMode', label: 'God Mode', desc: 'Invulnerability to all damage', icon: '🛡️' },
+                  { key: 'infiniteAmmo', label: 'Infinite Ammo / Energy', desc: 'Unlimited ammunition and energy', icon: '♾️' },
+                  { key: 'infiniteCurrency', label: 'Infinite Currency', desc: 'Unlimited shop currency', icon: '💰' },
+                  { key: 'unlockAll', label: 'Unlock All Items', desc: 'All items unlocked (including secrets)', icon: '🔓' },
+                ].map(({ key, label, desc, icon }) => (
+                  <div
+                    key={key}
+                    style={{ ...styles.cheatItem, ...(cheats[key] ? styles.cheatItemEnabled : {}) }}
+                    onClick={() => toggleCheat(key)}
+                  >
+                    <span style={styles.cheatIcon}>{icon}</span>
+                    <div style={styles.cheatInfo}>
+                      <span style={styles.cheatLabel}>{label}</span>
+                      <span style={styles.cheatDescription}>{desc}</span>
+                    </div>
+                    <div style={{ ...styles.toggle, ...(cheats[key] ? styles.toggleOn : {}) }}>
+                      <div style={{ ...styles.toggleKnob, ...(cheats[key] ? styles.toggleKnobOn : {}) }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div style={styles.buttonRow}>
+                <button onClick={enableAll} style={styles.actionButton}>Enable All</button>
+                <button onClick={disableAll} style={{ ...styles.actionButton, ...styles.disableButton }}>Disable All</button>
+              </div>
+              <div style={styles.footer}>Press ESC to close • Cheats persist until disabled</div>
+            </div>
+          )}
+        </>
+      );
+    }
+
+    // ============================================
+    // DEMO GAME APPLICATION
+    // ============================================
+    function DemoGame() {
+      const [cheats, setCheats] = useState({
+        godMode: false,
+        infiniteAmmo: false,
+        infiniteCurrency: false,
+        unlockAll: false,
+      });
+
+      const [stats, setStats] = useState({
+        health: 100,
+        armor: 50,
+        ammo: 30,
+        energy: 75,
+        currency: 500,
+        kills: 0,
+        level: 1,
+      });
+
+      const [gameLog, setGameLog] = useState([
+        { msg: 'Welcome, Marine. Type IDKFA to reveal debug menu.', type: 'system' },
+      ]);
+
+      const addLog = (msg, type = 'info') => {
+        setGameLog(prev => [...prev.slice(-4), { msg, type, id: Date.now() }]);
+      };
+
+      const takeDamage = () => {
+        if (cheats.godMode) {
+          addLog('Damage blocked! God Mode active.', 'cheat');
+          return;
+        }
+        const dmg = Math.floor(Math.random() * 30) + 10;
+        setStats(prev => {
+          const newHealth = Math.max(0, prev.health - dmg);
+          if (newHealth === 0) addLog('YOU DIED! (Reset to continue)', 'danger');
+          else addLog(`Took ${dmg} damage!`, 'danger');
+          return { ...prev, health: newHealth };
+        });
+      };
+
+      const shoot = () => {
+        if (!cheats.infiniteAmmo && stats.ammo <= 0) {
+          addLog('Out of ammo!', 'warning');
+          return;
+        }
+        if (!cheats.infiniteAmmo) {
+          setStats(prev => ({ ...prev, ammo: prev.ammo - 1 }));
+        }
+        if (Math.random() > 0.3) {
+          setStats(prev => ({ ...prev, kills: prev.kills + 1 }));
+          addLog('Enemy eliminated! +1 Kill', 'success');
+        } else {
+          addLog('Shot missed!', 'warning');
+        }
+      };
+
+      const useAbility = () => {
+        if (!cheats.infiniteAmmo && stats.energy < 25) {
+          addLog('Not enough energy!', 'warning');
+          return;
+        }
+        if (!cheats.infiniteAmmo) {
+          setStats(prev => ({ ...prev, energy: prev.energy - 25 }));
+        }
+        addLog('Special ability activated!', 'success');
+      };
+
+      const buyItem = (cost, item) => {
+        if (!cheats.infiniteCurrency && stats.currency < cost) {
+          addLog(`Not enough credits for ${item}!`, 'warning');
+          return;
+        }
+        if (!cheats.infiniteCurrency) {
+          setStats(prev => ({ ...prev, currency: prev.currency - cost }));
+        }
+        addLog(`Purchased ${item}!`, 'success');
+      };
+
+      const resetStats = () => {
+        setStats({ health: 100, armor: 50, ammo: 30, energy: 75, currency: 500, kills: 0, level: 1 });
+        addLog('Stats reset!', 'system');
+      };
+
+      const items = [
+        { name: 'Pistol', icon: '🔫', unlocked: true },
+        { name: 'Shotgun', icon: '💥', unlocked: false },
+        { name: 'Chaingun', icon: '⚡', unlocked: false },
+        { name: 'Rocket Launcher', icon: '🚀', unlocked: false },
+        { name: 'Plasma Rifle', icon: '🔮', unlocked: false, secret: false },
+        { name: 'BFG 9000', icon: '☢️', unlocked: false, secret: true },
+        { name: 'Chainsaw', icon: '🪚', unlocked: false },
+        { name: 'Soul Cube', icon: '💀', unlocked: false, secret: true },
+      ];
+
+      const shopItems = [
+        { name: 'Health Pack', cost: 50, icon: '❤️' },
+        { name: 'Armor Shard', cost: 75, icon: '🛡️' },
+        { name: 'Ammo Box', cost: 100, icon: '📦' },
+        { name: 'Energy Cell', cost: 125, icon: '🔋' },
+      ];
+
+      return (
+        <div style={styles.app}>
+          <IDKFACheatMenu onCheatChange={setCheats} />
+
+          <header style={styles.header}>
+            <div style={styles.logo}>
+              <span style={styles.logoIcon}>💀</span>
+              <span style={styles.logoText}>DEMON SLAYER 3000</span>
+            </div>
+            <div style={styles.headerStats}>
+              <span>Level {stats.level}</span>
+              <span>|</span>
+              <span>Kills: {stats.kills}</span>
+            </div>
+          </header>
+
+          <main style={styles.main}>
+            {/* Hint Banner */}
+            <div style={styles.hint}>
+              <span style={styles.hintPulse}>●</span>
+              Type <code style={styles.code}>IDKFA</code> within 1.5 seconds to unlock the debug menu
+            </div>
+
+            {/* Active Cheats */}
+            {Object.values(cheats).some(Boolean) && (
+              <div style={styles.cheatsActive}>
+                <span style={styles.cheatsLabel}>CHEATS ACTIVE:</span>
+                {cheats.godMode && <span style={styles.cheatBadge}>🛡️ GOD</span>}
+                {cheats.infiniteAmmo && <span style={styles.cheatBadge}>♾️ AMMO</span>}
+                {cheats.infiniteCurrency && <span style={styles.cheatBadge}>💰 RICH</span>}
+                {cheats.unlockAll && <span style={styles.cheatBadge}>🔓 ALL</span>}
+              </div>
+            )}
+
+            <div style={styles.grid}>
+              {/* Stats Panel */}
+              <div style={styles.panel}>
+                <h2 style={styles.panelTitle}>📊 PLAYER STATS</h2>
+                
+                <StatBar 
+                  label="Health" 
+                  value={cheats.godMode ? 100 : stats.health} 
+                  max={100} 
+                  color="#44ff44" 
+                  icon="❤️"
+                  infinite={cheats.godMode}
+                />
+                <StatBar 
+                  label="Armor" 
+                  value={stats.armor} 
+                  max={100} 
+                  color="#4488ff" 
+                  icon="🛡️"
+                />
+                <StatBar 
+                  label="Ammo" 
+                  value={cheats.infiniteAmmo ? 30 : stats.ammo} 
+                  max={30} 
+                  color="#ffaa44" 
+                  icon="🔫"
+                  infinite={cheats.infiniteAmmo}
+                />
+                <StatBar 
+                  label="Energy" 
+                  value={cheats.infiniteAmmo ? 100 : stats.energy} 
+                  max={100} 
+                  color="#aa44ff" 
+                  icon="⚡"
+                  infinite={cheats.infiniteAmmo}
+                />
+                
+                <div style={styles.currencyRow}>
+                  <span>💎 Credits:</span>
+                  <span style={styles.currencyValue}>
+                    {cheats.infiniteCurrency ? '∞' : stats.currency.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              {/* Actions Panel */}
+              <div style={styles.panel}>
+                <h2 style={styles.panelTitle}>⚔️ ACTIONS</h2>
+                <div style={styles.actionGrid}>
+                  <button style={{...styles.actionBtn, ...styles.dangerBtn}} onClick={takeDamage}>
+                    💥 Take Damage
+                  </button>
+                  <button style={{...styles.actionBtn, ...styles.primaryBtn}} onClick={shoot}>
+                    🔫 Shoot Enemy
+                  </button>
+                  <button style={{...styles.actionBtn, ...styles.secondaryBtn}} onClick={useAbility}>
+                    ⚡ Use Ability
+                  </button>
+                  <button style={{...styles.actionBtn, ...styles.neutralBtn}} onClick={resetStats}>
+                    🔄 Reset Stats
+                  </button>
+                </div>
+
+                {/* Game Log */}
+                <div style={styles.logContainer}>
+                  <h3 style={styles.logTitle}>COMBAT LOG</h3>
+                  <div style={styles.log}>
+                    {gameLog.map((entry, i) => (
+                      <div key={entry.id || i} style={{...styles.logEntry, ...styles[`log_${entry.type}`]}}>
+                        {entry.msg}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Arsenal Panel */}
+              <div style={styles.panel}>
+                <h2 style={styles.panelTitle}>🔫 ARSENAL</h2>
+                <div style={styles.itemGrid}>
+                  {items.map((item, i) => {
+                    const isUnlocked = item.unlocked || cheats.unlockAll;
+                    return (
+                      <div 
+                        key={i} 
+                        style={{
+                          ...styles.itemCard,
+                          ...(isUnlocked ? styles.itemUnlocked : styles.itemLocked),
+                        }}
+                      >
+                        <span style={styles.itemIcon}>{item.icon}</span>
+                        <span style={styles.itemName}>{item.name}</span>
+                        {item.secret && <span style={styles.secretTag}>SECRET</span>}
+                        <span style={styles.lockStatus}>{isUnlocked ? '✓' : '🔒'}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Shop Panel */}
+              <div style={styles.panel}>
+                <h2 style={styles.panelTitle}>🛒 SHOP</h2>
+                <div style={styles.shopGrid}>
+                  {shopItems.map((item, i) => (
+                    <button
+                      key={i}
+                      style={styles.shopItem}
+                      onClick={() => buyItem(item.cost, item.name)}
+                    >
+                      <span style={styles.shopIcon}>{item.icon}</span>
+                      <span style={styles.shopName}>{item.name}</span>
+                      <span style={styles.shopCost}>
+                        {cheats.infiniteCurrency ? 'FREE' : `💎 ${item.cost}`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <footer style={styles.footer}>
+            <span>IDKFA Cheat Menu Demo</span>
+            <span>•</span>
+            <span>A tribute to id Software's DOOM (1993)</span>
+            <span>•</span>
+            <span>"IDKFA" = Keys, Firearms, Ammo</span>
+          </footer>
+        </div>
+      );
+    }
+
+    // Stat Bar Component
+    function StatBar({ label, value, max, color, icon, infinite }) {
+      const percentage = (value / max) * 100;
+      return (
+        <div style={styles.statBar}>
+          <div style={styles.statInfo}>
+            <span>{icon} {label}</span>
+            <span style={{ color: infinite ? '#ff4444' : color }}>
+              {infinite ? '∞' : value} / {max}
+            </span>
+          </div>
+          <div style={styles.barBg}>
+            <div 
+              style={{
+                ...styles.barFill,
+                width: `${infinite ? 100 : percentage}%`,
+                backgroundColor: color,
+                boxShadow: infinite ? `0 0 10px ${color}` : 'none',
+              }} 
+            />
+          </div>
+        </div>
+      );
+    }
+
+    // Styles
+    const styles = {
+      app: {
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+      },
+      header: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '16px 24px',
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        borderBottom: '2px solid #333',
+      },
+      logo: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+      },
+      logoIcon: {
+        fontSize: '32px',
+        animation: 'float 3s ease-in-out infinite',
+      },
+      logoText: {
+        fontSize: '24px',
+        fontWeight: 'bold',
+        background: 'linear-gradient(90deg, #ff4444, #ff8844, #ff4444)',
+        backgroundSize: '200% auto',
+        WebkitBackgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
+        animation: 'gradientShift 3s ease infinite',
+        letterSpacing: '2px',
+      },
+      headerStats: {
+        display: 'flex',
+        gap: '16px',
+        color: '#888',
+        fontSize: '14px',
+      },
+      main: {
+        flex: 1,
+        padding: '24px',
+        maxWidth: '1200px',
+        margin: '0 auto',
+        width: '100%',
+      },
+      hint: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '10px',
+        padding: '16px 24px',
+        backgroundColor: 'rgba(255, 68, 68, 0.1)',
+        border: '1px solid rgba(255, 68, 68, 0.3)',
+        borderRadius: '12px',
+        marginBottom: '20px',
+        fontSize: '15px',
+        color: '#ccc',
+      },
+      hintPulse: {
+        color: '#ff4444',
+        animation: 'pulse 1.5s ease infinite',
+      },
+      code: {
+        backgroundColor: '#ff4444',
+        color: 'white',
+        padding: '4px 12px',
+        borderRadius: '6px',
+        fontFamily: 'monospace',
+        fontWeight: 'bold',
+        fontSize: '16px',
+        letterSpacing: '3px',
+      },
+      cheatsActive: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '12px',
+        padding: '12px',
+        backgroundColor: 'rgba(255, 68, 68, 0.2)',
+        border: '2px solid #ff4444',
+        borderRadius: '12px',
+        marginBottom: '20px',
+        animation: 'pulse 2s ease infinite',
+      },
+      cheatsLabel: {
+        fontWeight: 'bold',
+        color: '#ff4444',
+        letterSpacing: '1px',
+      },
+      cheatBadge: {
+        padding: '6px 12px',
+        backgroundColor: 'rgba(255, 68, 68, 0.3)',
+        borderRadius: '20px',
+        fontSize: '13px',
+        fontWeight: 'bold',
+      },
+      grid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gap: '20px',
+      },
+      panel: {
+        backgroundColor: 'rgba(18, 18, 26, 0.9)',
+        border: '1px solid #333',
+        borderRadius: '16px',
+        padding: '20px',
+      },
+      panelTitle: {
+        fontSize: '16px',
+        fontWeight: 'bold',
+        color: '#888',
+        marginBottom: '16px',
+        letterSpacing: '1px',
+      },
+      statBar: {
+        marginBottom: '14px',
+      },
+      statInfo: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        fontSize: '13px',
+        marginBottom: '6px',
+        color: '#aaa',
+      },
+      barBg: {
+        height: '12px',
+        backgroundColor: '#222',
+        borderRadius: '6px',
+        overflow: 'hidden',
+      },
+      barFill: {
+        height: '100%',
+        borderRadius: '6px',
+        transition: 'all 0.3s ease',
+      },
+      currencyRow: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '12px 0',
+        borderTop: '1px solid #333',
+        marginTop: '8px',
+        fontSize: '15px',
+      },
+      currencyValue: {
+        fontSize: '24px',
+        fontWeight: 'bold',
+        color: '#ffdd44',
+        fontFamily: 'monospace',
+      },
+      actionGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '10px',
+        marginBottom: '16px',
+      },
+      actionBtn: {
+        padding: '14px 12px',
+        borderRadius: '10px',
+        border: 'none',
+        fontWeight: '600',
+        fontSize: '13px',
+        cursor: 'pointer',
+        transition: 'all 0.2s',
+      },
+      dangerBtn: { backgroundColor: '#ff4444', color: 'white' },
+      primaryBtn: { backgroundColor: '#44aa44', color: 'white' },
+      secondaryBtn: { backgroundColor: '#aa44ff', color: 'white' },
+      neutralBtn: { backgroundColor: '#444', color: '#aaa' },
+      logContainer: {
+        backgroundColor: '#0a0a0f',
+        borderRadius: '10px',
+        padding: '12px',
+      },
+      logTitle: {
+        fontSize: '12px',
+        color: '#666',
+        marginBottom: '8px',
+        letterSpacing: '1px',
+      },
+      log: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        maxHeight: '120px',
+        overflow: 'auto',
+      },
+      logEntry: {
+        fontSize: '12px',
+        padding: '6px 10px',
+        borderRadius: '4px',
+        backgroundColor: '#1a1a1a',
+      },
+      log_system: { color: '#888', borderLeft: '3px solid #888' },
+      log_info: { color: '#4488ff', borderLeft: '3px solid #4488ff' },
+      log_success: { color: '#44ff44', borderLeft: '3px solid #44ff44' },
+      log_warning: { color: '#ffaa44', borderLeft: '3px solid #ffaa44' },
+      log_danger: { color: '#ff4444', borderLeft: '3px solid #ff4444' },
+      log_cheat: { color: '#ff44ff', borderLeft: '3px solid #ff44ff' },
+      itemGrid: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '8px',
+      },
+      itemCard: {
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        padding: '14px 8px',
+        borderRadius: '10px',
+        transition: 'all 0.3s',
+        gap: '6px',
+      },
+      itemUnlocked: {
+        backgroundColor: 'rgba(68, 255, 68, 0.1)',
+        border: '1px solid rgba(68, 255, 68, 0.5)',
+      },
+      itemLocked: {
+        backgroundColor: '#1a1a1a',
+        opacity: 0.5,
+      },
+      itemIcon: { fontSize: '28px' },
+      itemName: { fontSize: '11px', textAlign: 'center', color: '#ccc' },
+      secretTag: {
+        position: 'absolute',
+        top: '4px',
+        right: '4px',
+        fontSize: '8px',
+        padding: '2px 5px',
+        backgroundColor: '#ff44ff',
+        borderRadius: '4px',
+        fontWeight: 'bold',
+      },
+      lockStatus: {
+        position: 'absolute',
+        bottom: '4px',
+        right: '6px',
+        fontSize: '12px',
+      },
+      shopGrid: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+      },
+      shopItem: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        padding: '12px 14px',
+        backgroundColor: '#1a1a2e',
+        border: '1px solid #333',
+        borderRadius: '10px',
+        cursor: 'pointer',
+        transition: 'all 0.2s',
+        textAlign: 'left',
+        color: 'white',
+      },
+      shopIcon: { fontSize: '24px' },
+      shopName: { flex: 1, fontSize: '14px', fontWeight: '500' },
+      shopCost: {
+        fontSize: '13px',
+        color: '#ffdd44',
+        fontWeight: 'bold',
+      },
+      footer: {
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: '16px',
+        padding: '16px',
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        borderTop: '1px solid #222',
+        fontSize: '12px',
+        color: '#555',
+      },
+    };
+
+    // Render
+    ReactDOM.createRoot(document.getElementById('root')).render(<DemoGame />);
+  </script>
+</body>
+</html>
